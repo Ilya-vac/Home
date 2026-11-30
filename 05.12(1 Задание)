@@ -1,0 +1,12 @@
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            HabitTrackerTheme {
+                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                    HabitScreen(modifier = Modifier.padding(innerPadding))
+                }
+            }
+        }
+    }
+}
