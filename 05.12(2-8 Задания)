@@ -1,0 +1,375 @@
+package com.example.habittracker // подставь пакет своего проекта
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+// Задание 6: модель вне Composable, все поля val
+data class Habit(
+    val id: Int,
+    val name: String,
+    val minutes: Int,
+    val category: String,
+    val required: Boolean = false,
+    val daily: Boolean = false,
+    val difficulty: Int = 1,
+    val done: Boolean = false
+)
+
+@Composable
+fun HabitScreen(modifier: Modifier = Modifier) {
+    // Задание 4: счётчик созданных привычек
+    var count by remember { mutableStateOf(0) }
+
+    // Задание 5: состояния формы
+    var name by remember { mutableStateOf("") }
+    var minutes by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf("Здоровье") }
+    var required by remember { mutableStateOf(false) }
+    var daily by remember { mutableStateOf(false) }
+    var difficulty by remember { mutableStateOf(3f) }
+
+    // Задание 6: наблюдаемый список с пятью исходными привычками
+    val habits = remember {
+        mutableStateListOf(
+            Habit(1, "Чтение", 30, "Образование"),
+            Habit(2, "Программирование", 60, "Работа"),
+            Habit(3, "Английский", 20, "Образование"),
+            Habit(4, "Тренировка", 40, "Здоровье"),
+            Habit(5, "Медитация", 10, "Отдых")
+        )
+    }
+    // Отдельный счётчик id, начинаем с 6 — не размер списка
+    var nextId by remember { mutableStateOf(6) }
+
+    // Валидация формы
+    val nameValid = name.trim().isNotEmpty()
+    val minutesValue = minutes.toIntOrNull()
+    val minutesValid = minutesValue != null && minutesValue > 0
+
+    // Задание 7: статистика считается из всего списка вычисляемыми val
+    val completed = habits.count { it.done }
+    val notCompleted = habits.size - completed
+    val doneMinutes = habits.filter { it.done }.sumOf { it.minutes }
+    val percent = if (habits.isEmpty()) 0 else completed * 100 / habits.size
+
+    fun clearForm() {
+        name = ""; minutes = ""; category = "Здоровье"
+        required = false; daily = false; difficulty = 3f
+    }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        // Задание 2: заголовок. Задание 8: изображение 64.dp с круглой обрезкой
+        item {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.habit_logo),
+                    contentDescription = null, // декоративное
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(CircleShape)
+                )
+                Text(
+                    "Трекер привычек",
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        // Задание 2: Box 100.dp, процент по центру, подпись сверху слева.
+        // С 7-го задания процент живой
+        item {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                tonalElevation = 2.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Box(modifier = Modifier.fillMaxWidth().height(100.dp)) {
+                    Text(
+                        "Прогресс",
+                        fontSize = 12.sp,
+                        modifier = Modifier.align(Alignment.TopStart).padding(8.dp)
+                    )
+                    Text(
+                        "$percent%",
+                        fontSize = 32.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                }
+            }
+        }
+
+        // Задания 2 и 3: блок статистики через Surface
+        item {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                tonalElevation = 2.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text("Выполнено сегодня", fontWeight = FontWeight.Medium)
+                    Text(
+                        "$completed из ${habits.size}",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "Невыполнено: $notCompleted • Выполнено минут: $doneMinutes",
+                        fontSize = 13.sp
+                    )
+                    Text("Создано привычек: $count", fontSize = 13.sp)
+                }
+            }
+        }
+
+        // Задание 5: форма перед списком
+        item {
+            HabitForm(
+                name = name,
+                minutes = minutes,
+                category = category,
+                required = required,
+                daily = daily,
+                difficulty = difficulty,
+                nameValid = nameValid,
+                minutesValid = minutesValid,
+                onNameChange = { name = it },
+                onMinutesChange = { minutes = it },
+                onCategoryChange = { category = it },
+                onRequiredChange = { required = it },
+                onDailyChange = { daily = it },
+                onDifficultyChange = { difficulty = it },
+                // Задание 6: добавление из формы, счётчик id отдельный
+                onAdd = {
+                    val m = minutes.toIntOrNull() ?: 0
+                    if (name.trim().isNotEmpty() && m > 0) {
+                        habits.add(
+                            Habit(
+                                id = nextId++,
+                                name = name.trim(),
+                                minutes = m,
+                                category = category,
+                                required = required,
+                                daily = daily,
+                                difficulty = difficulty.toInt()
+                            )
+                        )
+                        count++
+                        clearForm()
+                    }
+                },
+                // «Очистить» сбрасывает поля, список не трогает
+                onClear = { clearForm() }
+            )
+        }
+
+        // Задание 3 и 6: карточки из списка, key по id
+        items(habits, key = { it.id }) { habit ->
+            HabitCard(
+                habit = habit,
+                onToggle = {
+                    val index = habits.indexOfFirst { it.id == habit.id }
+                    if (index >= 0) habits[index] = habits[index].copy(done = !habits[index].done)
+                },
+                onDelete = { habits.removeAll { it.id == habit.id } }
+            )
+        }
+
+        // Задание 7: сброс статистики снимает отметки, но не удаляет привычки
+        item {
+            TextButton(onClick = {
+                for (i in habits.indices) habits[i] = habits[i].copy(done = false)
+            }) {
+                Text("Сбросить статистику")
+            }
+        }
+    }
+}
+
+// Задание 3: карточка привычки
+@Composable
+fun HabitCard(
+    habit: Habit,
+    onToggle: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        onClick = onToggle, // нажатие на карточку тоже переключает выполнение
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            // выполненные карточки окрашены иначе
+            containerColor = if (habit.done) MaterialTheme.colorScheme.secondaryContainer
+            else MaterialTheme.colorScheme.surfaceVariant
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Задание 7: чекбокс выполнения
+            Checkbox(checked = habit.done, onCheckedChange = { onToggle() })
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    habit.name,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium,
+                    textDecoration = if (habit.done) TextDecoration.LineThrough else null
+                )
+                Text("${habit.category} • ${habit.minutes} мин", fontSize = 12.sp)
+                Text("Сложность: ${habit.difficulty} из 5", fontSize = 11.sp)
+                val tags = buildList {
+                    if (habit.required) add("обязательная")
+                    if (habit.daily) add("ежедневно")
+                }
+                if (tags.isNotEmpty()) {
+                    Text(tags.joinToString(", "), fontSize = 11.sp)
+                }
+            }
+            // Задание 8: галочка у выполненной привычки
+            if (habit.done) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_check),
+                    contentDescription = "Выполнено",
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+            // Задание 8: IconButton удаления
+            IconButton(onClick = onDelete) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_delete),
+                    contentDescription = "Удалить привычку"
+                )
+            }
+        }
+    }
+}
+
+// Задание 5: форма как отдельная Composable-функция
+@Composable
+fun HabitForm(
+    name: String,
+    minutes: String,
+    category: String,
+    required: Boolean,
+    daily: Boolean,
+    difficulty: Float,
+    nameValid: Boolean,
+    minutesValid: Boolean,
+    onNameChange: (String) -> Unit,
+    onMinutesChange: (String) -> Unit,
+    onCategoryChange: (String) -> Unit,
+    onRequiredChange: (Boolean) -> Unit,
+    onDailyChange: (Boolean) -> Unit,
+    onDifficultyChange: (Float) -> Unit,
+    onAdd: () -> Unit,
+    onClear: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        tonalElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("Новая привычка", fontWeight = FontWeight.Bold)
+
+            OutlinedTextField(
+                value = name,
+                onValueChange = onNameChange,
+                label = { Text("Название") },
+                singleLine = true,
+                isError = name.isNotEmpty() && !nameValid,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = minutes,
+                onValueChange = onMinutesChange,
+                label = { Text("Время в минутах") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                isError = minutes.isNotEmpty() && !minutesValid,
+                supportingText = {
+                    if (minutes.isNotEmpty() && !minutesValid) {
+                        Text("Введите целое число больше 0")
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = required, onCheckedChange = onRequiredChange)
+                Text("Обязательная")
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Switch(checked = daily, onCheckedChange = onDailyChange)
+                Text("Ежедневно")
+            }
+
+            Text("Категория")
+            // одно состояние category на все варианты
+            listOf("Здоровье", "Образование", "Работа", "Отдых").forEach { c ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(
+                        selected = category == c,
+                        onClick = { onCategoryChange(c) }
+                    )
+                    Text(c)
+                }
+            }
+
+            Text("Сложность: ${difficulty.toInt()}")
+            Slider(
+                value = difficulty,
+                onValueChange = onDifficultyChange,
+                valueRange = 1f..5f,
+                steps = 3
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Задание 4: Button активна только при валидных данных
+                Button(
+                    onClick = onAdd,
+                    enabled = nameValid && minutesValid
+                ) { Text("Добавить") }
+
+                OutlinedButton(onClick = onClear) { Text("Очистить") }
+            }
+        }
+    }
+}
