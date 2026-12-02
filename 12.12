@@ -1,0 +1,87 @@
+import numpy as np
+import matplotlib.pyplot as plt
+
+x_nodes = [0.0, 1.0, 2.0, 3.0]
+y_nodes = [1.0, 3.0, 2.0, 4.0]
+
+n = len(x_nodes) - 1
+h = [x_nodes[i + 1] - x_nodes[i] for i in range(n)]
+
+A = np.zeros((n + 1, n + 1))
+rhs = np.zeros(n + 1)
+A[0, 0] = 1.0          # M0 = 0
+A[n, n] = 1.0          # Mn = 0
+for i in range(1, n):
+    A[i, i - 1] = h[i - 1]
+    A[i, i]     = 2.0 * (h[i - 1] + h[i])
+    A[i, i + 1] = h[i]
+    rhs[i] = 6.0 * ((y_nodes[i + 1] - y_nodes[i]) / h[i]
+                    - (y_nodes[i] - y_nodes[i - 1]) / h[i - 1])
+M = np.linalg.solve(A, rhs)
+
+a = [y_nodes[i] for i in range(n)]
+c = [M[i] / 2.0 for i in range(n)]
+b, d = [], []
+for i in range(n):
+    b.append((y_nodes[i + 1] - y_nodes[i]) / h[i]
+             - h[i] * (2.0 * M[i] + M[i + 1]) / 6.0)
+    d.append((M[i + 1] - M[i]) / (6.0 * h[i]))
+
+def find_segment(x):
+    """6. Определяет номер участка; None — если x вне промежутка."""
+    if x < x_nodes[0] or x > x_nodes[-1]:
+        return None
+    for i in range(n):
+        if x_nodes[i] <= x <= x_nodes[i + 1]:
+            return i
+    return n - 1
+
+def linear_value(x):
+    """Значение линейного сплайна."""
+    i = find_segment(x)
+    if i is None:
+        return None
+    k = (y_nodes[i + 1] - y_nodes[i]) / h[i]
+    return k * x + (y_nodes[i] - k * x_nodes[i])
+
+def cubic_value(x):
+    """Значение кубического сплайна."""
+    i = find_segment(x)
+    if i is None:
+        return None
+    t = x - x_nodes[i]
+    return a[i] + b[i] * t + c[i] * t * t + d[i] * t ** 3
+
+def main():
+    try:
+        x = float(input("Введите значение x: "))
+    except ValueError:
+        print("Ошибка: введено не число")
+        return
+    if x < x_nodes[0] or x > x_nodes[-1]:
+        print(f"x = {x} вне промежутка [{x_nodes[0]}; {x_nodes[-1]}], "
+              f"интерполяция невозможна")
+        return
+    i = find_segment(x)
+    lv = linear_value(x)
+    cv = cubic_value(x)
+    print(f"Участок: [{x_nodes[i]}; {x_nodes[i + 1]}]")
+    print(f"Линейный сплайн:   S_lin({x}) = {lv:.4f}")
+    print(f"Кубический сплайн: S_cub({x}) = {cv:.4f}")
+    print(f"Абсолютная разность: |{lv:.4f} - {cv:.4f}| = {abs(lv - cv):.4f}")
+
+    grid = np.linspace(x_nodes[0], x_nodes[-1], 400)
+    y_lin, y_cub = [], []
+    for xg in grid:
+        y_lin.append(linear_value(xg))
+        y_cub.append(cubic_value(xg))
+    plt.plot(grid, y_lin, "g--", label="линейный сплайн")
+    plt.plot(grid, y_cub, "b-", label="кубический сплайн")
+    plt.plot(x_nodes, y_nodes, "ro", label="узлы")
+    plt.title("Линейный и кубический сплайны")
+    plt.xlabel("x"); plt.ylabel("S(x)")
+    plt.legend(); plt.grid(True)
+    plt.show()
+
+if __name__ == "__main__":
+    main()
